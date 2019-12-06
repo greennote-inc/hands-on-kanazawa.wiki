@@ -19,76 +19,66 @@
 
 ### Step 3 - Jetson nanoの初期設定
 
-Jetson nanoはマイクロUSB端子にPCを接続することで、簡易的なネットワーク接続を行うことができます。PCからは固定アドレス 192.168.55.1 でJetson nanoにアクセスすることができます。
+> UbuntuベースのLinuxを使ったワンボードマイコンでは、USBタイプの無線LANアダプタを使用した時にパフォーマンスがおおきく損なわれる現象があることが知られています。ここではそれを回避するための設定を行います。
 
-1. 管理者からWi-Fi接続に必要なアクセスポイント名、パスワードを入手する
+Jetson nanoはマイクロUSB端子にPCを接続することで、簡易的なネットワーク接続を行うことができます。PCからは固定アドレス 192.168.55.1 でJetson nanoにアクセスすることができます。
 
 1. SSHクライアントでJetson nanoに接続し、user ``jetbot`` 、password ``jetbot``でログインする
     ```sh
     $ ssh jetbot@192.168.55.1
     ```
 
-2. nmtuiコマンドを使ってネットワーク接続の設定を行う
+1. 無線LANアダプタの設定を確認する
     ```sh
-    $ sudo nmtui
+    $ iwconfig wlan0 | grep Power\ Management
+    Power Management:on
     ```
 
-    1. Edit a connection を選択
-        <img src="images/nmtui-01.png" width="640">
+    Power Managementがonになっていることを確認してください。既にoffになっている場合は、この項目の作業を実施する必要はありません。
 
-    1. 右側のメニューから``<add>``を選択し、New ConnectionからWi-Fiを選択する
-        <img src="images/nmtui-02.png" width="640">
-
-    1. 管理者から与えられた接続情報に従い、以下の項目を入力する
-        * Profile name
-          * デフォルトのままでかまいません。
-        * Device
-          * （空白）
-        * SSID
-          * 管理者から指示されたWi-FiのSSID
-        * Mode
-            * ``<Client>``
-        * Security
-          * WPA and WPA2 Personal　を選択
-        * Password
-          * 管理者から指示されたWi-Fiのパスワード
-        <img src="images/nmtui-03.png" width="640">
-
-    1. ``<OK>``、``<Back>``を順に押してメインメニューに戻る
-
-    1. Set system hostname を選択する
-        <img src="images/nmtui-04.png" width="640">
-
-    1. Jetson nanoのホストネームを入力する
-        * 他の学習者と被らない名前にすること
-        * 管理者から指示があればそれに従う
-        <img src="images/nmtui-05.png" width="640">
-
-    1. ``<OK>``、``<Quit>``を順に押して設定終了
-
-1. Wi-Fi接続を確認する
-    1. 作業用PCがJetson nanoと同じWi-Fiに接続していることを確認する
-    1. ホスト名でアクセスできることを確認する
-      ```sh
-      $ ssh jetbot@(自分で設定したホスト名).local
-      ```
-      * 少し時間が掛かります。しばらく待っても接続できない場合は設定を見直して下さい。
-
-1. システムをシャットダウンする
+1. rootユーザになる
     ```sh
-    $ sudo shutdown -h now
-    ````
+    $ sudo su -
+    #
+    ```
+
+    パスワードの入力を求められることがあります。 `jetbot` と入力してください。
+
+1. cronの設定を行う
+    ```sh
+    # echo "* * * * * /sbin/iwconfig wlan0 power off" | crontab
+    # crontab -l
+    * * * * * /sbin/iwconfig wlan0 power off
+    # exit
+    $
+    ```
+
+    Power Managementの設定はシステムによって上書きされることがあるため、1分間隔で更に上書きしてやるという動作を行います。
+
+1. 動作確認
+
+    1分程度待ってから、下記の通りPower Managementの状態を確認します。
+
+    ```sh
+    $ iwconfig wlan0 | grep Power\ Management
+    Power Management:off
+    ```
+
+    Power Managementがoffになっていれば成功です。onのままになっている場合は、更に1分程度待ってからまた試してみてください。それでもonのままの場合は、上記作業のどこかに誤りがあると思われます。もう一度内容を確認しながら作業してください。
 
 これで設定の前半は終了です。ハードウェアのセッティングに戻ってください。ハードウェアのセッティングが完了したら次の作業から再開します。
 
 ### Step 4 - ウェブブラウザでJetBotに接続
 
 1. バッテリー横のボタンを押す（電源ON）
+
 2. Jetbotが起動するのを待つ
-    > 正常に起動すればOLEDディスプレイにWi-Fi接続のIPアドレスが表示されます。まれに起動に失敗することがあります。
-3. ブラウザから ``http://<自分で設定したJetson Nanoのホスト名>.local:8888`` に接続する
-    > ホスト名が「algyan-jetbot」だとすると、接続先は ``http://algyan-jetbot.local:8888`` になります。
-    > ブラウザはChromeを使うことをお勧めします。Safariでは文字が正常に入手できない現象が起こることを確認しています。
+    * 正常に起動すればOLEDディスプレイにWi-Fi接続のIPアドレスが表示されます。まれに起動に失敗することがあります。
+    * `wlan0` のところに表示されているのがJetbotに割り当てられている無線LANのIPv4アドレスです。
+
+3. ブラウザから ``http://<OLEDに表示されているIPv4アドレス>:8888`` に接続する
+    > ブラウザはChromeを使うことをお勧めします。Macの場合、Safariを使用すると文字が正常に入手できない現象が起こることを確認しています。
+
 4. Jupiter Notebookのログイン画面がでるので、パスワード ``jetbot`` でログインする
 
 ## 次のステップ
